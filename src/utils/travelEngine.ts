@@ -1,15 +1,18 @@
 import { PLANETS, getPlanet, getDistance } from '../data/planets';
-import type { PlanetType } from '../types/game';
+import { EVENTS } from '../data/events';
+import { rollWeightedEvent } from './eventEngine';
+import type { PlanetType, EventContext, GameEvent } from '../types/game';
 
-export type TravelEventType = 'none' | 'pirates' | 'event';
+export type TravelEventType = 'none' | 'event';
 
 export interface TravelResult {
   eventType: TravelEventType;
-  pirateDifficulty?: number;
+  event: GameEvent | null;
   distance: number;
   fromPlanetType: PlanetType;
   toPlanetType: PlanetType;
   isDangerZone: boolean;
+  eventContext: EventContext;
 }
 
 export const calculateTravelDuration = (fromId: string, toId: string): number => {
@@ -28,54 +31,65 @@ export const isDangerZone = (fromId: string, toId: string): boolean => {
   return dist > 0.4;
 };
 
-export const rollTravelEvent = (fromId: string, toId: string): TravelResult => {
+export const buildEventContext = (
+  fromId: string,
+  toId: string,
+  piratesDefeated: number,
+  tradesCompleted: number,
+  distanceTraveled: number
+): EventContext => {
+  const to = getPlanet(toId);
+  const dangerZone = isDangerZone(fromId, toId);
+
+  return {
+    currentPlanetType: to?.type ?? 'home',
+    isDangerZone: dangerZone,
+    piratesDefeated,
+    tradesCompleted,
+    distanceTraveled,
+  };
+};
+
+export const rollTravelEvent = (
+  fromId: string,
+  toId: string,
+  piratesDefeated: number,
+  tradesCompleted: number,
+  distanceTraveled: number
+): TravelResult => {
   const from = getPlanet(fromId);
   const to = getPlanet(toId);
-  if (!from || !to) {
+
+  const dist = from && to ? getDistance(from, to) : 0.5;
+  const dangerZone = dist > 0.4;
+
+  const eventContext = buildEventContext(fromId, toId, piratesDefeated, tradesCompleted, distanceTraveled);
+
+  const baseEventChance = 0.22;
+  const eventChance = Math.min(0.5, baseEventChance + dist * 0.3);
+
+  const event = rollWeightedEvent(EVENTS, eventContext, eventChance);
+
+  if (!event) {
     return {
       eventType: 'none',
-      distance: 0.5,
-      fromPlanetType: 'home',
-      toPlanetType: 'home',
-      isDangerZone: false,
-    };
-  }
-
-  const dist = getDistance(from, to);
-  const dangerZone = dist > 0.4;
-  const pirateChance = 0.1 + dist * 0.45;
-  const eventChance = 0.12;
-
-  const roll = Math.random();
-  const cumulativePirate = pirateChance;
-  const cumulativeEvent = pirateChance + eventChance;
-
-  if (roll < cumulativePirate) {
-    const difficulty = Math.ceil(1 + dist * 4);
-    return {
-      eventType: 'pirates',
-      pirateDifficulty: difficulty,
+      event: null,
       distance: dist,
-      fromPlanetType: from.type,
-      toPlanetType: to.type,
+      fromPlanetType: from?.type ?? 'home',
+      toPlanetType: to?.type ?? 'home',
       isDangerZone: dangerZone,
-    };
-  } else if (roll < cumulativeEvent) {
-    return {
-      eventType: 'event',
-      distance: dist,
-      fromPlanetType: from.type,
-      toPlanetType: to.type,
-      isDangerZone: dangerZone,
+      eventContext,
     };
   }
 
   return {
-    eventType: 'none',
+    eventType: 'event',
+    event,
     distance: dist,
-    fromPlanetType: from.type,
-    toPlanetType: to.type,
+    fromPlanetType: from?.type ?? 'home',
+    toPlanetType: to?.type ?? 'home',
     isDangerZone: dangerZone,
+    eventContext,
   };
 };
 

@@ -1,8 +1,9 @@
-import type { GameEvent, EventContext } from '../types/game';
+import type { GameEvent } from '../types/game';
 
 export const EVENTS: GameEvent[] = [
   {
     id: 'distress-cargo',
+    type: 'normal',
     title: '遇险商船',
     description: '一艘商船发出求救信号，它的引擎已损坏，船上有一些货物。你可以选择救援或继续航行。',
     icon: '🆘',
@@ -35,6 +36,7 @@ export const EVENTS: GameEvent[] = [
   },
   {
     id: 'space-storm',
+    type: 'normal',
     title: '太空风暴',
     description: '突如其来的太空风暴席卷了你的飞船！护盾正在受到冲击。',
     icon: '🌪️',
@@ -67,6 +69,7 @@ export const EVENTS: GameEvent[] = [
   },
   {
     id: 'derelict-ship',
+    type: 'normal',
     title: '废弃飞船',
     description: '你发现一艘漂浮在太空中的废弃飞船，看起来已经很久没有人了...',
     icon: '🛸',
@@ -108,6 +111,7 @@ export const EVENTS: GameEvent[] = [
   },
   {
     id: 'friendly-trader',
+    type: 'normal',
     title: '友好商人',
     description: '一位独行商人邀请你进行一次私下交易，价格比市场更优惠。',
     icon: '🤝',
@@ -150,6 +154,7 @@ export const EVENTS: GameEvent[] = [
   },
   {
     id: 'asteroid-field',
+    type: 'normal',
     title: '小行星带',
     description: '航线前方出现了密集的小行星带，你需要做出选择。',
     icon: '☄️',
@@ -183,6 +188,7 @@ export const EVENTS: GameEvent[] = [
   },
   {
     id: 'mining-accident',
+    type: 'normal',
     title: '矿难事故',
     description: '前方矿区传来紧急求救信号，一座采矿设施发生了爆炸！',
     icon: '💥',
@@ -225,6 +231,7 @@ export const EVENTS: GameEvent[] = [
   },
   {
     id: 'pirate-ambush',
+    type: 'pirate',
     title: '海盗伏击',
     description: '几艘海盗船从小行星后方冲出，准备拦截你的飞船！',
     icon: '☠️',
@@ -268,6 +275,7 @@ export const EVENTS: GameEvent[] = [
   },
   {
     id: 'ancient-ruins',
+    type: 'normal',
     title: '远古遗迹',
     description: '扫描仪探测到附近有一座远古文明的遗迹，里面可能藏有宝藏...',
     icon: '🏛️',
@@ -308,51 +316,6 @@ export const EVENTS: GameEvent[] = [
     },
   },
 ];
-
-const calculateEventWeight = (event: GameEvent, context: EventContext): number => {
-  let weight = event.weight.baseWeight;
-
-  if (event.weight.planetAffinity !== 'any' && event.weight.planetAffinity === context.currentPlanetType) {
-    weight *= 1.8;
-  }
-
-  if (context.isDangerZone) {
-    weight *= 1 + event.weight.dangerZoneBoost;
-  }
-
-  if (event.weight.category === 'danger' && context.piratesDefeated >= 5) {
-    weight *= 1.2;
-  }
-
-  if (event.weight.category === 'trade' && context.tradesCompleted >= 10) {
-    weight *= 1.3;
-  }
-
-  if (event.weight.category === 'exploration' && context.distanceTraveled >= 2) {
-    weight *= 1.25;
-  }
-
-  return Math.max(0.5, weight);
-};
-
-export const getWeightedRandomEvent = (context: EventContext): GameEvent => {
-  const weightedEvents = EVENTS.map((event) => ({
-    event,
-    weight: calculateEventWeight(event, context),
-  }));
-
-  const totalWeight = weightedEvents.reduce((sum, we) => sum + we.weight, 0);
-  let random = Math.random() * totalWeight;
-
-  for (const we of weightedEvents) {
-    random -= we.weight;
-    if (random <= 0) {
-      return we.event;
-    }
-  }
-
-  return weightedEvents[weightedEvents.length - 1].event;
-};
 
 export const getRandomEvent = (): GameEvent => {
   return EVENTS[Math.floor(Math.random() * EVENTS.length)];

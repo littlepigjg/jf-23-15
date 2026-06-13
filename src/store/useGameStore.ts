@@ -12,8 +12,9 @@ import {
 } from '../data/upgrades';
 import { MarketService } from '../services/marketService';
 import { getGood } from '../data/goods';
-import { getWeightedRandomEvent } from '../data/events';
-import type { EventContext } from '../types/game';
+import { EVENTS } from '../data/events';
+import { getWeightedRandomEvent } from '../utils/eventEngine';
+import type { EventContext, GameEvent } from '../types/game';
 import { localStorageAdapter, buildSavePayload } from '../hooks/usePersistence';
 
 export interface GameStore extends GameState {
@@ -45,7 +46,7 @@ export interface GameStore extends GameState {
   setBattleState: (state: BattleState | null) => void;
   completeBattle: (won: boolean) => void;
 
-  triggerEvent: (context: EventContext) => void;
+  triggerEvent: (eventOrContext: GameEvent | EventContext) => void;
   resolveEventChoice: (choiceId: string) => string;
 
   completeQuest: (questId: string) => void;
@@ -442,8 +443,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     get().saveGame();
   },
 
-  triggerEvent: (context) => {
-    set({ eventState: getWeightedRandomEvent(context) });
+  triggerEvent: (eventOrContext) => {
+    if ('type' in eventOrContext) {
+      set({ eventState: eventOrContext });
+    } else {
+      set({ eventState: getWeightedRandomEvent(EVENTS, eventOrContext) });
+    }
   },
 
   resolveEventChoice: (choiceId) => {

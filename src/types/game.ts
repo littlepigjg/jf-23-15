@@ -146,8 +146,11 @@ export interface EventContext {
   distanceTraveled: number;
 }
 
+export type EventType = 'normal' | 'pirate';
+
 export interface GameEvent {
   id: string;
+  type: EventType;
   title: string;
   description: string;
   icon: string;

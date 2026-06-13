@@ -68,20 +68,22 @@ export default function GamePage() {
       wasTravelingRef.current = false;
 
       const { from, to } = lastTravelRef.current;
-      const result = rollTravelEvent(from, to);
+      const result = rollTravelEvent(
+        from,
+        to,
+        statistics.piratesDefeated,
+        statistics.tradesCompleted,
+        statistics.distanceTraveled
+      );
 
-      if (result.eventType === 'pirates' && result.pirateDifficulty !== undefined) {
-        const battle = createInitialBattleState(ship.maxShield, ship.damage, result.pirateDifficulty);
-        setBattleState(battle);
-      } else if (result.eventType === 'event') {
-        const eventContext = {
-          currentPlanetType: result.toPlanetType,
-          isDangerZone: result.isDangerZone,
-          piratesDefeated: statistics.piratesDefeated,
-          tradesCompleted: statistics.tradesCompleted,
-          distanceTraveled: statistics.distanceTraveled,
-        };
-        triggerEvent(eventContext);
+      if (result.eventType === 'event' && result.event) {
+        if (result.event.type === 'pirate') {
+          const difficulty = Math.ceil(1 + result.distance * 4);
+          const battle = createInitialBattleState(ship.maxShield, ship.damage, difficulty);
+          setBattleState(battle);
+        } else {
+          triggerEvent(result.event);
+        }
       }
 
       lastTravelRef.current = null;
