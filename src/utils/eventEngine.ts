@@ -1,5 +1,21 @@
 import type { GameEvent, EventContext } from '../types/game';
 
+export const DANGER_ZONE_EVENT_CHANCE_BOOST = 0.35;
+
+export const calculateEventChance = (
+  dist: number,
+  isDangerZone: boolean
+): number => {
+  const baseEventChance = 0.22;
+  let eventChance = baseEventChance + dist * 0.3;
+
+  if (isDangerZone) {
+    eventChance += DANGER_ZONE_EVENT_CHANCE_BOOST;
+  }
+
+  return Math.min(0.85, eventChance);
+};
+
 export const calculateEventWeight = (event: GameEvent, context: EventContext): number => {
   let weight = event.weight.baseWeight;
 

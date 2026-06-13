@@ -1,6 +1,6 @@
 import { PLANETS, getPlanet, getDistance } from '../data/planets';
 import { EVENTS } from '../data/events';
-import { rollWeightedEvent } from './eventEngine';
+import { rollWeightedEvent, calculateEventChance } from './eventEngine';
 import type { PlanetType, EventContext, GameEvent } from '../types/game';
 
 export type TravelEventType = 'none' | 'event';
@@ -65,8 +65,7 @@ export const rollTravelEvent = (
 
   const eventContext = buildEventContext(fromId, toId, piratesDefeated, tradesCompleted, distanceTraveled);
 
-  const baseEventChance = 0.22;
-  const eventChance = Math.min(0.5, baseEventChance + dist * 0.3);
+  const eventChance = calculateEventChance(dist, dangerZone);
 
   const event = rollWeightedEvent(EVENTS, eventContext, eventChance);
 
