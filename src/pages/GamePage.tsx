@@ -29,6 +29,7 @@ export default function GamePage() {
     saveGame,
     ship,
     currentPlanetId,
+    statistics,
   } = useGameStore();
 
   const lastTimeRef = useRef<number>(performance.now());
@@ -73,12 +74,19 @@ export default function GamePage() {
         const battle = createInitialBattleState(ship.maxShield, ship.damage, result.pirateDifficulty);
         setBattleState(battle);
       } else if (result.eventType === 'event') {
-        triggerEvent();
+        const eventContext = {
+          currentPlanetType: result.toPlanetType,
+          isDangerZone: result.isDangerZone,
+          piratesDefeated: statistics.piratesDefeated,
+          tradesCompleted: statistics.tradesCompleted,
+          distanceTraveled: statistics.distanceTraveled,
+        };
+        triggerEvent(eventContext);
       }
 
       lastTravelRef.current = null;
     }
-  }, [travelState, ship.maxShield, ship.damage, setBattleState, triggerEvent]);
+  }, [travelState, ship.maxShield, ship.damage, setBattleState, triggerEvent, statistics]);
 
   const handleBackToMenu = () => {
     saveGame();

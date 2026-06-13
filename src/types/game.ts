@@ -127,12 +127,32 @@ export interface EventChoice {
   };
 }
 
+export type EventCategory = 'danger' | 'opportunity' | 'trade' | 'exploration' | 'social';
+
+export type PlanetAffinity = 'resource' | 'industrial' | 'trade' | 'home' | 'any';
+
+export interface EventWeight {
+  baseWeight: number;
+  category: EventCategory;
+  planetAffinity: PlanetAffinity;
+  dangerZoneBoost: number;
+}
+
+export interface EventContext {
+  currentPlanetType: PlanetType;
+  isDangerZone: boolean;
+  piratesDefeated: number;
+  tradesCompleted: number;
+  distanceTraveled: number;
+}
+
 export interface GameEvent {
   id: string;
   title: string;
   description: string;
   icon: string;
   choices: EventChoice[];
+  weight: EventWeight;
 }
 
 export interface Statistics {

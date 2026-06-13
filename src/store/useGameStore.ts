@@ -12,7 +12,8 @@ import {
 } from '../data/upgrades';
 import { MarketService } from '../services/marketService';
 import { getGood } from '../data/goods';
-import { getRandomEvent } from '../data/events';
+import { getWeightedRandomEvent } from '../data/events';
+import type { EventContext } from '../types/game';
 import { localStorageAdapter, buildSavePayload } from '../hooks/usePersistence';
 
 export interface GameStore extends GameState {
@@ -44,7 +45,7 @@ export interface GameStore extends GameState {
   setBattleState: (state: BattleState | null) => void;
   completeBattle: (won: boolean) => void;
 
-  triggerEvent: () => void;
+  triggerEvent: (context: EventContext) => void;
   resolveEventChoice: (choiceId: string) => string;
 
   completeQuest: (questId: string) => void;
@@ -370,11 +371,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
         dist
       );
 
+      const newStats = {
+        ...state.statistics,
+        distanceTraveled: state.statistics.distanceTraveled + dist,
+      };
+
       set({
         travelState: null,
         currentPlanetId: toPlanet,
         marketState: market,
         planetPrices,
+        statistics: newStats,
       });
 
       const store = get();
@@ -435,8 +442,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     get().saveGame();
   },
 
-  triggerEvent: () => {
-    set({ eventState: getRandomEvent() });
+  triggerEvent: (context) => {
+    set({ eventState: getWeightedRandomEvent(context) });
   },
 
   resolveEventChoice: (choiceId) => {

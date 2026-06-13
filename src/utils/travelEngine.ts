@@ -1,10 +1,15 @@
 import { PLANETS, getPlanet, getDistance } from '../data/planets';
+import type { PlanetType } from '../types/game';
 
 export type TravelEventType = 'none' | 'pirates' | 'event';
 
 export interface TravelResult {
   eventType: TravelEventType;
   pirateDifficulty?: number;
+  distance: number;
+  fromPlanetType: PlanetType;
+  toPlanetType: PlanetType;
+  isDangerZone: boolean;
 }
 
 export const calculateTravelDuration = (fromId: string, toId: string): number => {
@@ -15,12 +20,29 @@ export const calculateTravelDuration = (fromId: string, toId: string): number =>
   return 2500 + dist * 6000;
 };
 
+export const isDangerZone = (fromId: string, toId: string): boolean => {
+  const from = getPlanet(fromId);
+  const to = getPlanet(toId);
+  if (!from || !to) return false;
+  const dist = getDistance(from, to);
+  return dist > 0.4;
+};
+
 export const rollTravelEvent = (fromId: string, toId: string): TravelResult => {
   const from = getPlanet(fromId);
   const to = getPlanet(toId);
-  if (!from || !to) return { eventType: 'none' };
+  if (!from || !to) {
+    return {
+      eventType: 'none',
+      distance: 0.5,
+      fromPlanetType: 'home',
+      toPlanetType: 'home',
+      isDangerZone: false,
+    };
+  }
 
   const dist = getDistance(from, to);
+  const dangerZone = dist > 0.4;
   const pirateChance = 0.1 + dist * 0.45;
   const eventChance = 0.12;
 
@@ -30,12 +52,31 @@ export const rollTravelEvent = (fromId: string, toId: string): TravelResult => {
 
   if (roll < cumulativePirate) {
     const difficulty = Math.ceil(1 + dist * 4);
-    return { eventType: 'pirates', pirateDifficulty: difficulty };
+    return {
+      eventType: 'pirates',
+      pirateDifficulty: difficulty,
+      distance: dist,
+      fromPlanetType: from.type,
+      toPlanetType: to.type,
+      isDangerZone: dangerZone,
+    };
   } else if (roll < cumulativeEvent) {
-    return { eventType: 'event' };
+    return {
+      eventType: 'event',
+      distance: dist,
+      fromPlanetType: from.type,
+      toPlanetType: to.type,
+      isDangerZone: dangerZone,
+    };
   }
 
-  return { eventType: 'none' };
+  return {
+    eventType: 'none',
+    distance: dist,
+    fromPlanetType: from.type,
+    toPlanetType: to.type,
+    isDangerZone: dangerZone,
+  };
 };
 
 export const getReachablePlanets = (currentId: string): string[] => {
